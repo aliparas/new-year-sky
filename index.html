@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The last night of the year</title>
+<!-- The last night of the year. Made with code by @aliparas122. The sun sets, the town lights up and 2026 falls into the water. Then tap the sky for a firework. Every one opens as a wish. -->
+</head><body><script type="module">
+import { credit, line, button, chime, whoosh, thump, dotsOf, words, fonts, onTap, ease, clamp, mix, filming, calm } from './kit/kit.js';
+import { stage, glow, sky, stars, drawStars } from './kit/stage.js';
+await fonts;
+const WISH = ['less scrolling', 'more Sundays', 'call Ammi', 'be kinder', 'sleep early', 'us'], COLS = [['#ffd27a', '#ff8a4a'], ['#ff7aa8', '#ffd0dc'], ['#8ad0ff', '#e2f3ff'], ['#c79aff', '#f0ddff'], ['#8ff0b8', '#eafff2'], ['#ff6a6a', '#ffd9b0']];
+const heart = (x, w, h) => { x.beginPath(); for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283; x.lineTo(w / 2 + 16 * Math.sin(a) ** 3 * 11, h / 2 - (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 11); } x.closePath(); x.lineWidth = 12; x.stroke(); };
+const S0 = stars(260); let rockets = [], n = 0, big = -1, count = -1, said = '', flash = 0;
+const wins = Array.from({ length: 26 }, (_, i) => { let s = i * 7.3; const q = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647; q(); const w = .03 + q() * .05; return { x: i / 26 + q() * .02, w, h: .05 + q() * .13 + (i % 9 === 4 ? .09 : 0), k: Array.from({ length: 60 }, () => q() * 1.0) }; });
+// ---- the opening: the last sun goes down, the town rises, its windows light up, and 2026 falls into the water ----
+const OPEN = 7.6, OLD = dotsOf(words(['2026', 400]), 800, 900, 420), OR = OLD.map(() => [Math.random(), Math.random(), Math.random()]); let skip = 0, bells = 0, asked = false;
+const part = (q, a, b) => ease((q - a) / (b - a)), out = v => 1 - (1 - clamp(v)) ** 3;
+function oldYear(g, q, t, W, H, sea) {
+  if (q < 3 || q > OPEN + .6) return; const wide = Math.min(W * .74, 460);
+  OLD.forEach((d, i) => { const [a, b, c] = OR[i], up = ease((q - 3.1 - a * .7) / 1.2), f = Math.max(0, q - 5.5 - b * .8), x1 = W / 2 + d[0] * wide, y1 = H * .30 - d[1] * wide, x = mix(a * W, x1, up) + Math.sin(up * Math.PI) * Math.sin(b * 40) * 50 + Math.sin(f * 3 + c * 20) * f * 9, y = mix(sea - 12 - c * H * .1, y1, up) + f * f * 190 * (.7 + .6 * c); if (up <= 0) return; const l = clamp((sea - y) / 30) * clamp(up * 4) * (.75 + .25 * Math.sin(t * 7 + a * 60)); glow(g, x, Math.min(y, sea), 3.4 * (.7 + c * .7), i % 3 ? '#ffcf78' : '#fff3d8', l); if (f > 0 && y > sea - 20 && y < sea + 60) glow(g, x, sea + 5 + c * 24, 9, '#ffcf78', .35 * (1 - (y - sea + 20) / 80)); });
+}
+function launch(x, y, o = {}) {
+  const wish = o.wish === false ? null : o.wish ?? (n % 2 ? null : WISH[(n >> 1) % WISH.length]), c = COLS[n % COLS.length]; n++; const N = o.n || (wish ? 900 : 380), R = o.r || (wish ? Math.min(S.W * .36, 210) : (.26 + Math.random() * .12) * Math.min(S.W, S.H * .8, 700));
+  if (wish) x = clamp(x, Math.min(R, S.W / 2), S.W - Math.min(R, S.W / 2));
+  const dots = wish ? dotsOf(wish === 'us' ? heart : words([wish, wish.length < 5 ? 400 : 190]), N, 900, 420).map(p => [p[0] * 2, p[1] * 2]) : Array.from({ length: N }, (_, i) => { const a = i * 2.39996, z = 1 - 2 * (i + .5) / N, q = Math.sqrt(1 - z * z), v = i % 5 ? 1 : .55; return [Math.cos(a) * q * v, z * v]; });
+  rockets.push({ x, y, x0: x + (Math.random() - .5) * 60, t: S.t, up: o.up ?? .9, dots, r: dots.map(() => Math.random()), R, c, wish, popped: false, life: o.life || (wish ? 3.4 : 2.7) }); whoosh(.14, .8, 500, 2600); if (rockets.length > 14) rockets.splice(rockets.findIndex(r => r.life < 50), 1); line('');
+}
+function countdown() { if (count >= 0) return; skip = 99; count = S.t; line(''); go.textContent = 'Again'; }
+function again() { rockets = []; n = 0; big = count = -1; said = ''; S.restart(); skip = calm && !filming ? 99 : 0; bells = 0; asked = false; go.textContent = 'Count down'; line(''); }
+const S = stage((g, t, dt, W, H) => {
+  const sea = H * .80, q = t + skip, day = 1 - part(q, .3, 4.2); if (skip < 99 && bells < 6 && q > [.6, 1.3, 2, 3.3, 3.9, 5.6][bells]) chime([0, 1, 2, 4, 6, 3][bells++], .35);
+  if (q > OPEN && !asked) { asked = true; if (count < 0 && !rockets.length && !filming) line('Tap the sky', { size: 30, at: '6%', hold: 6 }); } flash *= Math.exp(-dt * 3.2); sky(g, W, H, [0, '#05071a'], [.55, '#141a3c'], [.8, '#3a2a4e'], [1, '#0a0b1c']);
+  if (day > 0) { g.globalAlpha = day; sky(g, W, H, [0, '#2f3f7c'], [.35, '#a3628c'], [.62, '#f08a62'], [.8, '#ffd08a'], [1, '#5a3a4a']); g.globalAlpha = 1; const x = W * .34, y = mix(sea - 90, sea + 70, part(q, 0, 3.4)); g.save(); g.beginPath(); g.rect(0, 0, W, sea); g.clip(); glow(g, x, y, 260, '#ffb070', .75 * day); g.globalAlpha = clamp(day * 3); g.fillStyle = '#fff0c8'; g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); g.restore(); g.globalAlpha = 1; }
+  drawStars(g, S0, W, sea, t, .8 * part(q, 2.4, 5)); if (flash > .01) { g.fillStyle = `rgba(255,214,190,${flash * .16})`; g.fillRect(0, 0, W, H); }
+  g.globalCompositeOperation = 'lighter'; const lights = [];
+  for (const r of rockets) { const a = t - r.t; if (a < r.up) { const k = 1 - (1 - a / r.up) ** 2, x = mix(r.x0, r.x, k), y = mix(sea, r.y, k); for (let i = 0; i < 9; i++) { const q = 1 - (1 - Math.max(0, a - i * .016) / r.up) ** 2; glow(g, mix(r.x0, r.x, q), mix(sea, r.y, q), 5 - i * .45, '#ffd9a0', .8 - i * .08); } void x; void y; continue; }
+    if (!r.popped) { r.popped = true; flash = Math.min(1.4, flash + (r.wish ? .8 : .6)); thump(.7, 60 + Math.random() * 30); whoosh(.22, .7, 3000, 500); if (r.wish) for (let i = 0; i < 4; i++) chime(i * 2 + n % 3, .35, i * .07); }
+    const b = a - r.up; if (b > r.life) continue; const f = 1 - Math.exp(-b * 3.4), fade = clamp((r.life - b) / (r.life * .45)), drop = r.wish ? 0 : (b > 1 ? (b - 1) ** 2 : 0) * 16; lights.push([r.x, r.y, r.c[0], fade * Math.exp(-b * .8)]); glow(g, r.x, r.y, r.R * 1.7, r.c[0], .28 * fade * Math.exp(-b * 1.2));
+    if (b < .25) glow(g, r.x, r.y, 120 * (1 - b * 3), '#ffffff', 1 - b * 4);
+    r.dots.forEach((d, i) => { const q = r.r[i], x = r.x + d[0] * r.R * f, y = r.y - d[1] * r.R * f + drop * (.5 + q) + (r.wish ? 0 : b * 5), tw = r.wish ? .8 + .2 * Math.sin(t * 6 + q * 60) : b > 1 ? .55 + .45 * Math.sin(t * 22 + q * 60) : 1, v = Math.exp(-b * 3.4); if (v > .08) { g.globalAlpha = .5 * fade; g.strokeStyle = r.c[0]; g.lineWidth = 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x - d[0] * r.R * v * .13, y + d[1] * r.R * v * .13); g.stroke(); } glow(g, x, y, (r.wish ? 2.6 : 3.8) * (.7 + q * .6), i % 3 ? r.c[0] : r.c[1], fade * tw); }); }
+  oldYear(g, q, t, W, H, sea);
+  // the town, and its lights in the water
+  g.globalCompositeOperation = 'source-over'; for (const [bi, b] of wins.entries()) { const x = b.x * W, h = b.h * H * .9 * out((q - .4 - ((bi * 7) % 26) / 26 * 1.5) / 1.3), w = b.w * W + 4; g.fillStyle = '#080914'; g.fillRect(x, sea - h, w, h + 1); for (let i = 0; i < 60; i++) { const c = i % 4, r = i >> 2, wy = sea - h + 6 + r * 9; if (wy > sea - 6 || b.k[i] < .56) continue; const on = q - 1.9 - ((i * 37 + bi * 53) % 97) / 97 * 2.6; if (on < 0) continue; g.globalAlpha = .35 + .4 * b.k[i] + .3 * Math.exp(-on * 4); g.fillStyle = b.k[i] > .8 ? '#ffd79a' : '#ffb56a'; g.fillRect(x + 4 + c * (w - 6) / 4, wy, Math.max(1.5, w / 11), 3.6); } g.globalAlpha = 1; }
+  sky(g, 0, 0, '#000', '#000'); const l = g.createLinearGradient(0, sea, 0, H); l.addColorStop(0, '#1b1a38'); l.addColorStop(1, '#05060f'); g.fillStyle = l; g.fillRect(0, sea, W, H - sea); if (day > 0) { const e = g.createLinearGradient(0, sea, 0, H); e.addColorStop(0, '#d98a66'); e.addColorStop(1, '#4a3358'); g.globalAlpha = day * .8; g.fillStyle = e; g.fillRect(0, sea, W, H - sea); g.globalAlpha = 1; } g.globalCompositeOperation = 'lighter';
+  if (day > 0) for (let i = 0; i < 9; i++) glow(g, W * .34 + Math.sin(t * 2 + i * 1.9) * 7, sea + 8 + i * (H - sea) / 9, 34 + i * 4, '#ffb070', .5 * day * (1 - i / 11));
+  for (const [x, y, c, a] of lights) for (let i = 0; i < 12; i++) { const yy = sea + 6 + i * (H - sea) / 13; glow(g, x + Math.sin(t * 2.2 + i * 1.7) * (4 + i * 2), yy, 26 + i * 3, c, a * .30 * (1 - i / 14)); }
+  for (let i = 0; i < 40; i++) { const y = sea + 4 + (i * 37 % 100) / 100 * (H - sea); g.globalAlpha = .05 + flash * .08; g.fillStyle = '#ffd9b0'; g.fillRect((i * 61 % 100) / 100 * W + Math.sin(t + i) * 8, y, 18 + i % 5 * 9, 1); } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  // ten, nine, eight
+  if (count >= 0) { const c = t - count, from = filming ? 5 : 10, k = from - Math.floor(c); if (k > 0) { if (said !== k) { said = k; chime(from - k, .7); thump(.3, 80); } const p = c % 1; g.globalAlpha = 1 - ease(p * 1.15); g.fillStyle = '#fff1d6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${(150 + p * 60) * Math.min(1, W / 430)}px Pen`; g.fillText(k, W / 2, H * .34); g.globalAlpha = 1; }
+    else if (big < 0) { big = t; const w = Math.min(W * .92, 620); launch(W / 2, H * .27, { wish: '2027', r: w * .55, n: 1500, up: .5, life: 60 }); rockets.at(-1).c = ['#ffcf78', '#fff3d8']; }
+    else if (t - big > 1.2 && t - big < 60 && Math.random() < dt * 2.9) launch(W * (.08 + Math.random() * .84), H * (Math.random() < .3 ? .07 + Math.random() * .06 : .42 + Math.random() * .2), { wish: false, r: W < 700 ? W * (.18 + Math.random() * .14) : 100 + Math.random() * 70, n: 260 }); }
+}, { back: '#05071a' });
+credit(); const go = button('Count down', () => count < 0 ? countdown() : again()); onTap(S.cv, (x, y) => launch(x, Math.min(y, S.H * .6))); S.start(); again();
+window.site = { launch, countdown, again, S };
+</script></body></html>
